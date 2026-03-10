@@ -1,0 +1,4 @@
+python-telegram-bot>=21.3
+rembg[cpu]>=2.0.62
+Pillow>=10.0
+python-dotenv>=1.0

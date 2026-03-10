@@ -1,0 +1,11 @@
+app = "stickerbot"
+primary_region = "ams"
+
+[build]
+
+[env]
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
