@@ -3,6 +3,8 @@ import os
 import io
 import logging
 import textwrap
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 from dotenv import load_dotenv
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from rembg import remove, new_session
@@ -692,21 +694,22 @@ def main():
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(sticker_conv)
 
-    render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
-    if render_host:
+    if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
         port = int(os.environ.get("PORT", 10000))
-        webhook_url = f"https://{render_host}"
-        logger.info("Starting in webhook mode: %s (port %s)", webhook_url, port)
-        app.run_webhook(
-            listen="0.0.0.0",
-            port=port,
-            url_path=BOT_TOKEN,
-            webhook_url=f"{webhook_url}/{BOT_TOKEN}",
-            drop_pending_updates=True,
-        )
-    else:
-        logger.info("Starting in polling mode…")
-        app.run_polling(drop_pending_updates=True)
+
+        class _Health(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"OK")
+            def log_message(self, *a):
+                pass
+
+        srv = HTTPServer(("0.0.0.0", port), _Health)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        logger.info("Render: health server on port %s, bot polling…", port)
+
+    app.run_polling(drop_pending_updates=True)
 
 
 if __name__ == "__main__":
